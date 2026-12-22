@@ -25,12 +25,15 @@ header{background:var(--ai);color:#fff;display:flex;justify-content:space-betwee
 .ln{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;padding:5px 6px;border-bottom:1px solid var(--line);align-items:start}.ln.on{background:var(--soft)}.ln.on .tm{background:var(--shu);border-color:var(--shu);color:#fff}
 .tm{padding:4px;font-weight:600;font-size:15px;color:var(--aitext);border-color:var(--ai);font-variant-numeric:tabular-nums}.tx{padding-top:7px;font:600 18px/1.6 "Klee One","IBM Plex Sans KR","Hiragino Sans",sans-serif}.tx small{display:block;font:15px/1.5 "IBM Plex Sans KR",sans-serif;color:var(--aitext)}
 .old button{width:100%;text-align:left;border-width:1px 0 0;border-radius:0}
+#side{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line)}#side #lines{border:0;flex:1}.tabs{display:grid;grid-template-columns:1fr 1fr}.tabs button{border-radius:0;border-width:0 0 1px}
+#words{flex:1;overflow:auto;padding:8px 16px 60px}.w{border-bottom:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:start}.w>div{flex:1}.w .jp{font:600 23px/1.9 "Klee One","Hiragino Sans",sans-serif}.w .jp.s{font-size:17px}rt{font-size:.5em;color:light-dark(#b92818,#ff9384)}.w button{flex:none;padding:6px 11px;font-size:15px}
+.hideko .w:not(.seen) .ko{visibility:hidden}header div{display:flex;gap:8px;flex:none}header a{color:#fff;min-height:44px;display:inline-flex;align-items:center;padding:8px 13px;border:1px solid #fff9;border-radius:6px;text-decoration:none}
 #msg{background:var(--soft);border-radius:6px;padding:10px 13px;margin-top:12px}
-@media(max-width:760px){#view{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#left{padding:0 0 10px;overflow:visible}#frame{border-radius:0}.ctl,#now,#hit,#msg{margin-inline:12px}#now{font-size:20px;margin-top:8px}#lines{border:0;border-top:1px solid var(--line)}}
+@media(max-width:760px){#view{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#left{padding:0 0 10px;overflow:visible}#frame{border-radius:0}.ctl,#now,#hit,#msg{margin-inline:12px}#now{font-size:20px;margin-top:8px}#side{border:0;border-top:1px solid var(--line)}header a,header button{padding:6px 9px;font-size:15px}h1{font-size:19px}}
 </style>
 </head>
 <body>
-<header><h1 id="ttl">한 끼 일본어 영상 보기</h1><button id="new" hidden>다른 대본</button></header>
+<header><h1 id="ttl">한 끼 일본어 영상 보기</h1><div><a href="https://claude.ai/artifact/R6duYbRMax4F3vE7HD4Pbj" target="_blank" rel="noopener">단어장·퀴즈</a><button id="new" hidden>다른 대본</button></div></header>
 <form id="in">
  <h2>영상과 대본을 같이 봐요</h2>
  <label>유튜브 링크<input id="u" inputmode="url" placeholder="https://youtu.be/..." autocomplete="off"></label>
@@ -43,7 +46,7 @@ header{background:var(--ai);color:#fff;display:flex;justify-content:space-betwee
   <div class="ctl"><button id="prev">이전 대사</button><button id="again">다시 듣기</button><button id="nxt">다음 대사</button><button id="loop" aria-pressed="false">한 문장 반복</button><select id="rate" aria-label="재생 속도"><option value="0.5">0.5배</option><option value="0.75">0.75배</option><option value="1" selected>1배</option></select></div>
   <div class="ctl"><button id="mark" aria-pressed="false">시간 맞추기</button><button id="copy">시간 붙은 대본 복사</button></div>
   <p id="msg" role="status" hidden></p><p id="now" lang="ja"></p><p id="hit"></p></div>
- <div id="lines"></div>
+ <div id="side"><div class="tabs"><button id="tl" aria-pressed="true">대본</button><button id="tw" aria-pressed="false">표현·한자</button></div><div id="lines"></div><div id="words" hidden></div></div>
 </main>
 <script>
 {
@@ -59,6 +62,15 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([D,...store().filter
 const say=(m,ms)=>{$('msg').textContent=m;$('msg').hidden=!m;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>$('msg').hidden=true,ms)};
 const timed=()=>D.lines.map((l,i)=>[l.s,i]).filter(a=>a[0]!=null).sort((a,b)=>a[0]-b[0]);
 const hits=x=>(D.cards||[]).filter(c=>x.replace(/\s/g,'').includes(String(c[0]).replace(/\s/g,'')));
+const RB=/([\u3400-\u9fff々〆ヶ〇0-9０-９]+)\[([^\]]+)\]/g;
+const jp=(f,small)=>{const p=document.createElement('p');p.className='jp'+(small?' s':'');p.lang='ja';let i=0;for(const m of f.matchAll(RB)){p.append(f.slice(i,m.index));const r=document.createElement('ruby'),t=document.createElement('rt');t.textContent=m[2];r.append(m[1],t);p.append(r);i=m.index+m[0].length}p.append(f.slice(i));return p};
+const el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
+function words(){const b=$('words');b.textContent='';const all=[['주요 표현',D.cards||[]],['한자와 단어',D.more||[]]].filter(a=>a[1].length);
+ if(!all.length){b.append(el('p','이 대본에는 정리된 표현이 없어요. 단어장 앱에서 표현을 뽑은 뒤 ‘영상과 같이 보기’로 다시 열면 여기에 나와요.','sub'));return}
+ const h=el('button','뜻 가리기');h.onclick=()=>{const on=b.classList.toggle('hideko');h.textContent=on?'뜻 모두 보기':'뜻 가리기'};b.append(h);
+ for(const[t,a]of all){const h2=el('h2',t);h2.style.margin='18px 0 4px';b.append(h2);for(const c of a){const r=el('div','','w'),x=document.createElement('div');r.onclick=()=>r.classList.add('seen');x.append(jp(c[3]||c[0]));if(!c[3])x.append(el('p',c[1],'sub'));x.append(el('p',c[2]+(c[4]?` (${c[5]?c[5]+'의 ':'한자음 '}${c[4]})`:''),'ko'));if(c[9])x.append(el('p',c[9],'sub ko'));if(c[8]){x.append(el('p','정중하게','sub'),jp(c[8],1))}if(c[6]){x.append(jp(c[6],1),el('p',c[7]||'','sub ko'))}r.append(x);
+  const n=D.lines.findIndex(l=>l.s!=null&&l.x.replace(/\s/g,'').includes(c[0].replace(/\s/g,'')));if(n>=0){const g=el('button',mmss(D.lines[n].s)+' 듣기');g.onclick=()=>{if(mark)toggleMark();pick(n)};r.append(g)}b.append(r)}}}
+const pane=w=>{$('lines').hidden=w;$('words').hidden=!w;$('tl').setAttribute('aria-pressed',!w);$('tw').setAttribute('aria-pressed',w)};$('tl').onclick=()=>pane(false);$('tw').onclick=()=>pane(true);
 function rows(){const b=$('lines');b.textContent='';D.lines.forEach((l,i)=>{const r=document.createElement('div'),t=document.createElement('button'),x=document.createElement('p');r.className='ln';t.className='tm';t.textContent=mark?(l.s!=null?mmss(l.s):'지금'):l.s!=null?mmss(l.s):'·';t.disabled=!mark&&l.s==null;t.onclick=()=>pick(i);x.className='tx';x.textContent=l.x;
  for(const c of hits(l.x)){const s=document.createElement('small');s.textContent=c[1]+': '+c[2];x.append(s)}r.append(t,x);b.append(r)});cur=-1}
 function pick(i){if(!ok){say('영상을 불러오는 중이에요.',2500);return}if(mark){D.lines[i].s=Math.max(0,Math.round((P.getCurrentTime()-.5)*10)/10);$('lines').children[i].firstChild.textContent=mmss(D.lines[i].s);save();return}
@@ -73,14 +85,14 @@ $('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop)};$
 $('copy').onclick=async()=>{const s=D.lines.map(l=>(l.s!=null?`[${mmss(l.s)}] `:'')+l.x).join('\n');try{await navigator.clipboard.writeText(s);say('복사했어요. 단어장 앱의 ‘고치기’에 붙여넣으면 시간이 저장돼요.',5000)}catch{say('복사하지 못했어요.',3000)}};
 const ERR={2:'영상 링크가 올바르지 않아요.',100:'삭제되었거나 비공개인 영상이에요.',101:'이 영상은 채널에서 다른 페이지 재생을 막아 두었어요. 다른 영상을 넣어 주세요.',150:'이 영상은 채널에서 다른 페이지 재생을 막아 두었어요. 다른 영상을 넣어 주세요.',153:'이 페이지를 파일로 열면 유튜브가 재생되지 않아요. 웹 주소로 열어 주세요.'};
 let api;const load=()=>api||=new Promise((r,j)=>{window.onYouTubeIframeAPIReady=r;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{api=null;j()};document.head.append(s)});
-async function open(d){D=d;ok=false;P?.destroy?.();P=null;$('frame').innerHTML='<div id="yt"></div>';$('in').hidden=true;$('view').hidden=$('new').hidden=false;$('ttl').textContent=d.title||'한 끼 일본어 영상 보기';mark=false;$('mark').setAttribute('aria-pressed',false);$('mark').textContent='시간 맞추기';rows();save();say(timed().length?'':'아직 시간이 없어요. ‘시간 맞추기’를 눌러 영상에 맞춰 주세요.');
- try{await load();if(D!==d)return;P=new YT.Player('yt',{videoId:d.v,playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{ok=true;P.setPlaybackRate(+$('rate').value)},onError:e=>say(ERR[e.data]||'영상을 재생하지 못했어요.')}})}catch{say('유튜브에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.')}}
+async function open(d,at){D=d;pane(false);words();ok=false;P?.destroy?.();P=null;$('frame').innerHTML='<div id="yt"></div>';$('in').hidden=true;$('view').hidden=$('new').hidden=false;$('ttl').textContent=d.title||'한 끼 일본어 영상 보기';mark=false;$('mark').setAttribute('aria-pressed',false);$('mark').textContent='시간 맞추기';rows();save();say(timed().length?'':'아직 시간이 없어요. ‘시간 맞추기’를 눌러 영상에 맞춰 주세요.');
+ try{await load();if(D!==d)return;P=new YT.Player('yt',{videoId:d.v,playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{ok=true;P.setPlaybackRate(+$('rate').value);if(at!=null){P.seekTo(at,true);P.playVideo()}},onError:e=>say(ERR[e.data]||'영상을 재생하지 못했어요.')}})}catch{say('유튜브에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.')}}
 function home(){try{P?.pauseVideo?.()}catch{}D=null;ok=false;$('in').hidden=false;$('view').hidden=$('new').hidden=true;$('ttl').textContent='한 끼 일본어 영상 보기';const o=$('old');o.textContent='';const a=store();if(a.length){const h=document.createElement('h2');h.textContent='지난 대본';h.style.marginBlock='16px 10px';o.append(h)}for(const d of a){const b=document.createElement('button');b.type='button';b.textContent=d.title||d.lines[0]?.x||'대본';b.onclick=()=>open(d);o.append(b)}}
 $('new').onclick=home;
 $('in').onsubmit=e=>{e.preventDefault();const v=vid($('u').value),L=parse($('t').value);$('err').hidden=!!(v&&L.length);if(!v||!L.length){$('err').textContent=v?'대본을 넣어 주세요.':'유튜브 영상 링크를 확인해 주세요.';return}open({k:v+'-'+Date.now(),v,title:L[0].x.slice(0,30),lines:L})};
 // 단어장 앱이 보낸 대본: #d= 뒤의 압축된 내용 (서버로는 전송되지 않음)
-async function fromHash(){const m=location.hash.match(/^#d=([\w-]+)$/);if(!m)return false;try{const b=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));const d=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
- if(!/^[\w-]{11}$/.test(d.v)||!Array.isArray(d.lines))return false;history.replaceState(null,'',location.pathname);open({k:String(d.k||d.v),v:d.v,title:String(d.title||''),lines:d.lines.map(l=>({s:Number.isFinite(l[0])?l[0]:null,x:String(l[1])})),cards:(Array.isArray(d.cards)?d.cards:[]).map(c=>c.map(String))});return true}catch{return false}}
+async function fromHash(){const m=location.hash.match(/^#d=([\w-]+)(?:&t=(\d+(?:\.\d+)?))?$/);if(!m)return false;try{const b=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));const d=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+ if(!/^[\w-]{11}$/.test(d.v)||!Array.isArray(d.lines))return false;history.replaceState(null,'',location.pathname);open({k:String(d.k||d.v),v:d.v,title:String(d.title||''),lines:d.lines.map(l=>({s:Number.isFinite(l[0])?l[0]:null,x:String(l[1])})),cards:(Array.isArray(d.cards)?d.cards:[]).map(c=>c.map(String)),more:(Array.isArray(d.more)?d.more:[]).map(c=>c.map(String))},m[2]!=null?+m[2]:null);return true}catch{return false}}
 addEventListener('hashchange',fromHash);fromHash().then(r=>r||home());
 }
 </script>
