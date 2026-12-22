@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>한 끼 일본어 영상 보기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&family=Klee+One:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181d);--ink:light-dark(#1b1c22,#eeeef0);--sub:light-dark(#5b5d69,#a9abb8);--line:light-dark(#d9dae2,#363844);--ai:light-dark(#2b3f8c,#3a50a6);--aitext:light-dark(#2b3f8c,#a9b8ff);--shu:light-dark(#c9301f,#d2402f);--soft:light-dark(#f4f2ee,#22242c)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere;display:flex;flex-direction:column}
+h1,h2{font-family:"Do Hyeon",sans-serif;font-weight:400;line-height:1.15;margin:0}h1{font-size:24px}h2{font-size:24px}p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 13px}
+button{cursor:pointer}input,textarea{width:100%;font-size:16px}textarea{min-height:240px;line-height:1.7}label{display:block;font-weight:600}label>*{font-weight:400;margin-top:4px}
+button.main{background:var(--shu);border-color:var(--shu);color:#fff;font-weight:600}button[aria-pressed=true]{background:var(--ai);border-color:var(--ai);color:#fff}
+:focus-visible{outline:3px solid var(--shu);outline-offset:2px}.sub{color:var(--sub);font-size:15px}
+header{background:var(--ai);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 16px;border-bottom:7px solid light-dark(#8a5a36,#6f4829)}header button{background:none;border-color:#fff9;color:#fff}
+#in{max-width:720px;width:100%;margin:auto;padding:28px 16px 60px;display:grid;gap:16px;align-content:start;flex:1}
+#view{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr)}
+#left{padding:16px;overflow:auto}#frame{aspect-ratio:16/9;background:#000;border-radius:6px;overflow:hidden}#frame iframe,#yt{width:100%;height:100%;border:0;display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#now{font:600 26px/1.5 "Klee One","Hiragino Sans",sans-serif;margin-top:16px;min-height:1.5em}#hit{color:var(--aitext)}
+#lines{overflow:auto;border-left:1px solid var(--line);padding:8px 12px 40vh;position:relative}
+.ln{display:grid;grid-template-columns:66px minmax(0,1fr);gap:10px;padding:5px 6px;border-bottom:1px solid var(--line);align-items:start}.ln.on{background:var(--soft)}.ln.on .tm{background:var(--shu);border-color:var(--shu);color:#fff}
+.tm{padding:4px;font-weight:600;font-size:15px;color:var(--aitext);border-color:var(--ai);font-variant-numeric:tabular-nums}.tx{padding-top:7px;font:600 18px/1.6 "Klee One","IBM Plex Sans KR","Hiragino Sans",sans-serif}.tx small{display:block;font:15px/1.5 "IBM Plex Sans KR",sans-serif;color:var(--aitext)}
+.old button{width:100%;text-align:left;border-width:1px 0 0;border-radius:0}
+#msg{background:var(--soft);border-radius:6px;padding:10px 13px;margin-top:12px}
+@media(max-width:760px){#view{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#left{padding:0 0 10px;overflow:visible}#frame{border-radius:0}.ctl,#now,#hit,#msg{margin-inline:12px}#now{font-size:20px;margin-top:8px}#lines{border:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">한 끼 일본어 영상 보기</h1><button id="new" hidden>다른 대본</button></header>
+<form id="in">
+ <h2>영상과 대본을 같이 봐요</h2>
+ <label>유튜브 링크<input id="u" inputmode="url" placeholder="https://youtu.be/..." autocomplete="off"></label>
+ <label>대본<textarea id="t" placeholder="[0:12] 腹が減った&#10;[0:15] 何にしようかな"></textarea></label>
+ <p class="sub">줄 앞에 시간이 없어도 돼요. 영상을 보면서 붙일 수 있어요. 대본은 이 브라우저에만 저장돼요.</p>
+ <p id="err" role="alert" hidden></p><div><button class="main">열기</button></div><div class="old" id="old"></div>
+</form>
+<main id="view" hidden>
+ <div id="left"><div id="frame"><div id="yt"></div></div>
+  <div class="ctl"><button id="prev">이전 대사</button><button id="again">다시 듣기</button><button id="nxt">다음 대사</button><button id="loop" aria-pressed="false">한 문장 반복</button><select id="rate" aria-label="재생 속도"><option value="0.5">0.5배</option><option value="0.75">0.75배</option><option value="1" selected>1배</option></select></div>
+  <div class="ctl"><button id="mark" aria-pressed="false">시간 맞추기</button><button id="copy">시간 붙은 대본 복사</button></div>
+  <p id="msg" role="status" hidden></p><p id="now" lang="ja"></p><p id="hit"></p></div>
+ <div id="lines"></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='hk-player';
+const vid=u=>(String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/)||[])[1]||'';
+const mmss=t=>{t=Math.max(0,Math.floor(t));const h=t/3600|0,m=(t/60|0)%60,s=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s};
+const sec=x=>x.split(':').reduce((a,n)=>a*60+ +n,0);
+const TS=/^\s*[\[(［（【]?\s*((?:\d{1,2}:)?\d{1,3}:[0-5]\d)(?!:)\s*[\])］）】]?\s*/;
+const parse=t=>{let w=null;const o=[];for(const l of String(t).split(/\r?\n/)){const m=l.match(TS),x=(m?l.slice(m[0].length):l).trim();if(m)w=sec(m[1]);if(x){o.push({s:w,x});w=null}}return o};
+let D=null,P=null,ok=false,cur=-1,loop=false,mark=false;
+const store=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([D,...store().filter(d=>d.k!==D.k)].slice(0,40)))}catch{}};
+const say=(m,ms)=>{$('msg').textContent=m;$('msg').hidden=!m;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>$('msg').hidden=true,ms)};
+const timed=()=>D.lines.map((l,i)=>[l.s,i]).filter(a=>a[0]!=null).sort((a,b)=>a[0]-b[0]);
+const hits=x=>(D.cards||[]).filter(c=>x.replace(/\s/g,'').includes(String(c[0]).replace(/\s/g,'')));
+function rows(){const b=$('lines');b.textContent='';D.lines.forEach((l,i)=>{const r=document.createElement('div'),t=document.createElement('button'),x=document.createElement('p');r.className='ln';t.className='tm';t.textContent=mark?(l.s!=null?mmss(l.s):'지금'):l.s!=null?mmss(l.s):'·';t.disabled=!mark&&l.s==null;t.onclick=()=>pick(i);x.className='tx';x.textContent=l.x;
+ for(const c of hits(l.x)){const s=document.createElement('small');s.textContent=c[1]+': '+c[2];x.append(s)}r.append(t,x);b.append(r)});cur=-1}
+function pick(i){if(!ok){say('영상을 불러오는 중이에요.',2500);return}if(mark){D.lines[i].s=Math.max(0,Math.round((P.getCurrentTime()-.5)*10)/10);$('lines').children[i].firstChild.textContent=mmss(D.lines[i].s);save();return}
+ if(D.lines[i].s!=null){P.seekTo(D.lines[i].s,true);P.playVideo();on(i)}}
+function on(i){if(i===cur)return;$('lines').children[cur]?.classList.remove('on');cur=i;const r=$('lines').children[i];$('now').textContent=i<0?'':D.lines[i].x;$('hit').textContent=i<0?'':hits(D.lines[i].x).map(c=>c[1]+': '+c[2]).join(' / ');if(!r)return;r.classList.add('on');if(!mark)$('lines').scrollTo({top:r.offsetTop-$('lines').clientHeight/3,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+setInterval(()=>{if(!ok||!D||P.getPlayerState()!==1)return;const n=P.getCurrentTime(),T=timed();if(loop&&cur>=0&&!mark){const k=T.findIndex(a=>a[1]===cur),e=T[k+1]?.[0]??T[k]?.[0]+5;if(k>=0&&n>=e-.2){P.seekTo(T[k][0],true);return}}
+ let c=-1;for(const[s,i]of T)if(s<=n+.15)c=i;on(c)},150);
+const step=d=>{const T=timed();if(!T.length){say('먼저 시간을 맞춰 주세요.',2500);return}const k=T.findIndex(a=>a[1]===cur);mark&&toggleMark();pick(T[Math.max(0,Math.min(T.length-1,k+d))][1])};
+const toggleMark=()=>{mark=!mark;$('mark').setAttribute('aria-pressed',mark);$('mark').textContent=mark?'맞추기 끝내기':'시간 맞추기';say(mark?'영상을 재생하고, 대사가 들릴 때 그 줄의 시간을 누르세요.':'');rows()};
+$('prev').onclick=()=>step(-1);$('nxt').onclick=()=>step(1);$('again').onclick=()=>step(0);$('mark').onclick=toggleMark;
+$('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop)};$('rate').onchange=()=>ok&&P.setPlaybackRate(+$('rate').value);
+$('copy').onclick=async()=>{const s=D.lines.map(l=>(l.s!=null?`[${mmss(l.s)}] `:'')+l.x).join('\n');try{await navigator.clipboard.writeText(s);say('복사했어요. 단어장 앱의 ‘고치기’에 붙여넣으면 시간이 저장돼요.',5000)}catch{say('복사하지 못했어요.',3000)}};
+const ERR={2:'영상 링크가 올바르지 않아요.',100:'삭제되었거나 비공개인 영상이에요.',101:'이 영상은 채널에서 다른 페이지 재생을 막아 두었어요. 다른 영상을 넣어 주세요.',150:'이 영상은 채널에서 다른 페이지 재생을 막아 두었어요. 다른 영상을 넣어 주세요.',153:'이 페이지를 파일로 열면 유튜브가 재생되지 않아요. 웹 주소로 열어 주세요.'};
+let api;const load=()=>api||=new Promise((r,j)=>{window.onYouTubeIframeAPIReady=r;const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{api=null;j()};document.head.append(s)});
+async function open(d){D=d;ok=false;P?.destroy?.();P=null;$('frame').innerHTML='<div id="yt"></div>';$('in').hidden=true;$('view').hidden=$('new').hidden=false;$('ttl').textContent=d.title||'한 끼 일본어 영상 보기';mark=false;$('mark').setAttribute('aria-pressed',false);$('mark').textContent='시간 맞추기';rows();save();say(timed().length?'':'아직 시간이 없어요. ‘시간 맞추기’를 눌러 영상에 맞춰 주세요.');
+ try{await load();if(D!==d)return;P=new YT.Player('yt',{videoId:d.v,playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{ok=true;P.setPlaybackRate(+$('rate').value)},onError:e=>say(ERR[e.data]||'영상을 재생하지 못했어요.')}})}catch{say('유튜브에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.')}}
+function home(){try{P?.pauseVideo?.()}catch{}D=null;ok=false;$('in').hidden=false;$('view').hidden=$('new').hidden=true;$('ttl').textContent='한 끼 일본어 영상 보기';const o=$('old');o.textContent='';const a=store();if(a.length){const h=document.createElement('h2');h.textContent='지난 대본';h.style.marginBlock='16px 10px';o.append(h)}for(const d of a){const b=document.createElement('button');b.type='button';b.textContent=d.title||d.lines[0]?.x||'대본';b.onclick=()=>open(d);o.append(b)}}
+$('new').onclick=home;
+$('in').onsubmit=e=>{e.preventDefault();const v=vid($('u').value),L=parse($('t').value);$('err').hidden=!!(v&&L.length);if(!v||!L.length){$('err').textContent=v?'대본을 넣어 주세요.':'유튜브 영상 링크를 확인해 주세요.';return}open({k:v+'-'+Date.now(),v,title:L[0].x.slice(0,30),lines:L})};
+// 단어장 앱이 보낸 대본: #d= 뒤의 압축된 내용 (서버로는 전송되지 않음)
+async function fromHash(){const m=location.hash.match(/^#d=([\w-]+)$/);if(!m)return false;try{const b=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));const d=JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text());
+ if(!/^[\w-]{11}$/.test(d.v)||!Array.isArray(d.lines))return false;history.replaceState(null,'',location.pathname);open({k:String(d.k||d.v),v:d.v,title:String(d.title||''),lines:d.lines.map(l=>({s:Number.isFinite(l[0])?l[0]:null,x:String(l[1])})),cards:(Array.isArray(d.cards)?d.cards:[]).map(c=>c.map(String))});return true}catch{return false}}
+addEventListener('hashchange',fromHash);fromHash().then(r=>r||home());
+}
+</script>
+</body>
+</html>
